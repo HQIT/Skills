@@ -1,0 +1,7 @@
+interface:
+  display_name: "MAPS API 文档"
+  short_description: "生成脱敏、规范、可发布的 MAPS 接口 PDF 文档"
+  icon_small: "./assets/maps-logo.png"
+  icon_large: "./assets/maps-logo.png"
+  brand_color: "#090990"
+  default_prompt: "使用 $maps-api-docs 将这份接口需求整理为带品牌、接口方向和质检结果的合作伙伴 PDF。"
