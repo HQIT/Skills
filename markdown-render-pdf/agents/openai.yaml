@@ -1,0 +1,7 @@
+interface:
+  display_name: "Markdown 渲染 PDF"
+  short_description: "将 Markdown 渲染为 HQIT / 华师大品牌 A4 PDF"
+  icon_small: "./assets/logo.png"
+  icon_large: "./assets/logo.png"
+  brand_color: "#1e3a5f"
+  default_prompt: "使用 $markdown-render-pdf 把这份 Markdown 渲成带页眉页脚和版权的 A4 PDF。"
