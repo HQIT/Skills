@@ -581,6 +581,91 @@ def _first_h1(md_text: str) -> str:
     return ""
 
 
+_BRAND_ROW = re.compile(
+    r"(?m)^(\|\s*)(编制单位|版权声明)(\s*\|\s*)([^|\n]*?)(\s*\|)\s*$"
+)
+_COPYRIGHT_HEADING = re.compile(r"(?m)^#{1,3}\s*版权声明\s*$")
+_COPYRIGHT_SECTION = re.compile(
+    r"(?ms)^(#{1,3}\s*版权声明\s*\n+)(.*?)(?=^#{1,3}\s|\Z)"
+)
+_COVER_HINT = re.compile(r"产品名称|文档性质|读者|编制单位")
+
+
+def copyright_section_body(company: str, copyright: str) -> str:
+    notice = re.sub(r"\s+", " ", copyright).strip().rstrip("。")
+    return (
+        f"本文档由 {company} 编制。版权所有 {notice}。\n\n"
+        f"未经 {company} 事先书面许可，任何单位或个人不得复制、摘编、传播、公开陈列或以其他方式使用本文档全部或部分内容。"
+        "评审、项目协作范围内的传阅除外。\n"
+    )
+
+
+def cover_copyright_cell(copyright: str) -> str:
+    notice = re.sub(r"\s+", " ", copyright).strip().rstrip("。")
+    return f"{notice}。未经书面许可，不得复制、传播或对外发布。"
+
+
+def _first_table_span(lines: list[str]) -> tuple[int, int] | None:
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith("|"):
+            j = i
+            while j < len(lines) and lines[j].lstrip().startswith("|"):
+                j += 1
+            return i, j
+    return None
+
+
+def _ensure_cover_brand_rows(text: str, company: str, copyright: str) -> str:
+    has_org = bool(re.search(r"(?m)^\|\s*编制单位\s*\|", text))
+    has_copy = bool(re.search(r"(?m)^\|\s*版权声明\s*\|", text))
+    if has_org and has_copy:
+        return text
+    lines = text.splitlines(keepends=True)
+    span = _first_table_span(lines)
+    if span is None:
+        return text
+    start, end = span
+    blob = "".join(lines[start:end])
+    if not _COVER_HINT.search(blob):
+        return text
+    insert: list[str] = []
+    if not has_org:
+        insert.append(f"| 编制单位 | {company} |\n")
+    if not has_copy:
+        insert.append(f"| 版权声明 | {cover_copyright_cell(copyright)} |\n")
+    lines[end:end] = insert
+    return "".join(lines)
+
+
+def _ensure_copyright_section(text: str, company: str, copyright: str) -> str:
+    if _COPYRIGHT_HEADING.search(text):
+        return text
+    block = "\n\n---\n\n## 版权声明\n\n" + copyright_section_body(company, copyright)
+    return text.rstrip() + block + "\n"
+
+
+def apply_theme_branding(text: str, company: str, copyright: str) -> str:
+    """Align cover 编制单位/版权声明 and the 版权声明 section with chrome.
+
+    Missing slots are inserted (HQIT and ECNU alike). Source Markdown is not
+    written back. Other unit-name mentions stay as-is.
+    """
+    text = _ensure_cover_brand_rows(text, company, copyright)
+    text = _ensure_copyright_section(text, company, copyright)
+
+    def row_repl(m: re.Match[str]) -> str:
+        label = m.group(2)
+        value = company if label == "编制单位" else cover_copyright_cell(copyright)
+        return f"{m.group(1)}{label}{m.group(3)}{value}{m.group(5)}"
+
+    text = _BRAND_ROW.sub(row_repl, text)
+
+    def sec_repl(m: re.Match[str]) -> str:
+        return m.group(1) + copyright_section_body(company, copyright)
+
+    return _COPYRIGHT_SECTION.sub(sec_repl, text, count=1)
+
+
 def render(
     markdown_path: str | Path,
     pdf_path: str | Path | None = None,
@@ -592,6 +677,7 @@ def render(
     logo_path: str | Path | None = None,
     subject: str = "",
     theme: str = "hqit",
+    brand_body: bool = True,
 ) -> dict:
     preset = THEMES.get((theme or "hqit").lower())
     if preset is None:
@@ -603,6 +689,8 @@ def render(
     text = md.read_text(encoding="utf-8")
     company = company or preset.company
     copyright = copyright or preset.copyright
+    if brand_body:
+        text = apply_theme_branding(text, company, copyright)
     logo = Path(logo_path).expanduser().resolve() if logo_path else preset.logo
     cfg = RenderConfig(
         markdown_path=md,
@@ -719,6 +807,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--footer-center", default="内部评审文件")
     p.add_argument("--logo", default="", help="Override theme logo PNG")
     p.add_argument("--subject", default="")
+    p.add_argument(
+        "--no-brand-body",
+        action="store_true",
+        help="Keep Markdown 编制单位/版权声明 as-is; only theme header/footer",
+    )
     args = p.parse_args(argv)
     result = render(
         markdown_path=args.markdown,
@@ -731,6 +824,7 @@ def main(argv: list[str] | None = None) -> int:
         logo_path=args.logo or None,
         subject=args.subject,
         theme=args.theme,
+        brand_body=not args.no_brand_body,
     )
     print(f"wrote {result['pdf_path']} ({result['pages']} pages)")
     return 0

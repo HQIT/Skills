@@ -39,3 +39,12 @@ HTML 解析必须覆盖 **h1–h5**。`#### 农产品` 这类场景卡标题是 
 | 页眉 logo 边长 | 16pt | 20pt（圆形校徽） |
 
 CLI：`--theme hqit` 或 `--theme ecnu`。MCP：`render_hqit_pdf` / `render_ecnu_pdf`。
+
+## 正文品牌槽位
+
+`brand_body` 默认开启，hqit / ecnu 同一套规则（仅渲染，不写回源文件）：
+
+- 封面元数据表若缺「编制单位」「版权声明」行，按当前主题补上；已有则改写
+- 若无「版权声明」章节，在文末补上；已有则改写成当前主题文案
+
+其它正文中的单位名不替换。`--no-brand-body` / `brand_body=false` 可关闭。

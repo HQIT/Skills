@@ -18,6 +18,8 @@ description: >-
 
 页脚：版权 | 内部评审文件 | 第 x/y 页。
 
+主题会同时改 **页眉页脚** 和正文品牌槽位（封面表「编制单位 / 版权声明」、文末「版权声明」），**hqit / ecnu 相同**：已有则改写成当前主题，缺失则按主题补上。不改磁盘上的 `.md`。其它单位名保持原文。若只要换页眉页脚，传 `brand_body=false` 或 CLI `--no-brand-body`。
+
 本 skill 目录即引擎根目录。MCP 不可用时，用本目录下的 `scripts/render_hqit_pdf.py`。
 
 ## Workflow
@@ -43,7 +45,7 @@ python3 SKILL_ROOT/scripts/render_hqit_pdf.py \
 ```
 
 3. **不要**用 WeasyPrint、Firefox `--print-to-pdf`、或只嵌一套 CJK 字体硬渲。
-4. 出稿后抽查：公司名、版本号、日期、列表圆点 `•`、`####` 小节标题。
+4. 出稿后抽查：页眉公司名、页脚版权、封面编制单位、文末版权声明、列表圆点 `•`、`####` 小节标题。正文品牌槽位须与主题一致（hqit 为 HQIT，ecnu 为华东师范大学）。
 5. 相对图片按 `.md` 所在目录解析。
 
 实现约束见 [reference.md](reference.md)。

@@ -31,6 +31,7 @@ def _render(
     logo_path: str,
     subject: str,
     theme: str,
+    brand_body: bool,
 ) -> dict:
     return render(
         markdown_path=markdown_path,
@@ -43,6 +44,7 @@ def _render(
         logo_path=logo_path or None,
         subject=subject,
         theme=theme,
+        brand_body=brand_body,
     )
 
 
@@ -58,11 +60,12 @@ def render_hqit_pdf(
     footer_center: str = "内部评审文件",
     logo_path: str = "",
     subject: str = "",
+    brand_body: bool = True,
 ) -> dict:
     """Render Markdown to A4 PDF. theme=hqit (navy, HQIT) or ecnu (red, 华东师范大学)."""
     return _render(
         markdown_path, pdf_path, title, version, company, copyright,
-        footer_center, logo_path, subject, theme or "hqit",
+        footer_center, logo_path, subject, theme or "hqit", brand_body,
     )
 
 
@@ -77,11 +80,12 @@ def render_ecnu_pdf(
     footer_center: str = "内部评审文件",
     logo_path: str = "",
     subject: str = "",
+    brand_body: bool = True,
 ) -> dict:
     """Render Markdown to A4 PDF with ECNU red theme, 华东师范大学 logo and copyright."""
     return _render(
         markdown_path, pdf_path, title, version, company, copyright,
-        footer_center, logo_path, subject, "ecnu",
+        footer_center, logo_path, subject, "ecnu", brand_body,
     )
 
 
